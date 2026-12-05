@@ -40,8 +40,9 @@ function semis(from, to) {
   if (!a || !b) return 0; let d = (noteIdx(b[1]) - noteIdx(a[1]) + 12) % 12; if (d > 6) d -= 12; return d;
 }
 function isChordLine(l) { const t = l.trim().split(/\s+/).filter(Boolean); if (!t.length) return false; let c = 0; for (const x of t) { if (CHORD.test(x)) c++; else if (!FILL.test(x)) return false; } return c > 0; }
-function overWord(ch, text) {
-  return `<span class="ic" style="min-width:${(ch.length * 0.62 + 0.45).toFixed(2)}em"><b>${esc(ch)}</b>${esc(text || ' ')}</span>`;
+function overWord(ch, text, roomy) {
+  const t = (text || '').trim() ? text : '\u00a0', extra = ch.length * 0.62 + 0.35 - t.length * 0.52, w = roomy !== false && extra > 0 ? ` style="padding-right:${extra.toFixed(2)}em"` : '';
+  return `<span class="ic"${w}><b>${esc(ch)}</b>${esc(t)}</span>`;
 }
 function mergeChords(cl, lyr, n, flat) {
   const toks = []; cl.replace(/\S+/g, (t, c) => { toks.push({t: CHORD.test(t) ? trChord(t, n, flat) : t, c}); return t; });
@@ -51,7 +52,7 @@ function mergeChords(cl, lyr, n, flat) {
     if (c > pos) h += esc(lyr.slice(pos, c));
     let end = c; while (end < lyr.length && end < next && !/\s/.test(lyr[end])) end++;
     if (end === c && c < lyr.length && c < next) end = c + 1;
-    h += overWord(k.t, lyr.slice(c, end)); pos = Math.max(end, c);
+    h += overWord(k.t, lyr.slice(c, end), next - c <= k.t.length); pos = Math.max(end, c);
   });
   return h + esc(lyr.slice(pos));
 }
@@ -64,7 +65,7 @@ function renderBody(body, n, flat) {
     if (lm && isChordLine(lm[2])) { out.push(`<span class="sec">${esc(lm[1].trim().replace(/^\[|\]?:$/g, ''))}</span> <span class="chl"><span class="ch">${esc(lm[2].replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t))}</span></span>`); continue; }
     if (SEC.test(line) && !isChordLine(line)) { out.push(`<span class="sec">${esc(line.trim().replace(/^\[|\]$|:$/g, ''))}</span>`); continue; }
     if (isChordLine(line)) {
-      if (isLyric(lines[i + 1])) { out.push(mergeChords(line, lines[i + 1], n, flat)); i++; continue; }
+      if (isLyric(lines[i + 1])) { out.push(`<span class="cline">${mergeChords(line, lines[i + 1], n, flat)}</span>`); i++; continue; }
       out.push(`<span class="chl"><span class="ch">${esc(line.replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t))}</span></span>`); continue;
     }
     if (/\[[A-G][^\]]*\]/.test(line)) {
@@ -76,7 +77,7 @@ function renderBody(body, n, flat) {
         else h += esc(p);
       }
       if (pend !== null) h += overWord(pend, '');
-      out.push(h); continue;
+      out.push(`<span class="cline">${h}</span>`); continue;
     }
     out.push(esc(line));
   }
