@@ -181,3 +181,4 @@ footer .ghost{color:#f2e9e0}
 .nav .ghost.auth{background:#f3ece2;color:#1b1112;border-color:transparent;font-weight:700}
 @media (max-width:600px){.nav .ghost.auth{display:inline-flex}.nav .ghost.auth[hidden]{display:none}}
 @media (max-width:600px){.lg{display:none}}
+@media (max-width:600px){.nav #edBtn{display:inline-flex}}

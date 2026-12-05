@@ -13,7 +13,7 @@ Cancionero y programación de cultos del equipo de alabanza para el Campamento B
 | `index.html` | La página |
 | `css/estilos.css` | Diseño |
 | `js/app.js` | Funcionamiento |
-| `js/config.js` | Configuración de Firebase y correos que pueden editar |
+| `js/config.js` | Configuración de Firebase y correo de la administradora |
 | `js/firebase.js` | Conexión con la base de datos en línea |
 | `js/cancionero.js` | Canciones iniciales (del "Cancionero Beraca 2026") |
 | `firestore.rules` | Reglas de seguridad para pegar en Firebase |
@@ -27,7 +27,7 @@ Tu mereces gloria y honra
 ```
 o dentro de la letra: `[G]Grande es [D]Dios`.
 
-## Agregar un editor
+## Editores
 
-1. Agrega su correo en `js/config.js` (lista `editores`).
-2. Agrégalo también en `firestore.rules` y vuelve a publicar las reglas en Firebase → Firestore → Reglas.
+- La administradora se define en `js/config.js` (`admin`) y en `firestore.rules`.
+- Los demás editores se agregan desde la página: entrar con Google → botón **Editores**. No hace falta tocar código.

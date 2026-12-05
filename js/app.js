@@ -411,8 +411,24 @@ function updateAuth() {
   b.hidden = S.mode !== 'remote';
   b.textContent = S.user ? 'Salir' : 'Entrar para editar';
   b.title = S.user ? S.user.email : '';
+  const eb = $('edBtn'); if (eb) eb.hidden = !(S.user && S.user.admin);
   const who = $('who'); if (who) { who.hidden = !S.user; who.textContent = S.user ? (S.user.editor ? 'Editando como ' : 'Solo lectura: ') + S.user.email : ''; }
 }
+function editorsModal(list) {
+  let L = list.slice();
+  const draw = () => {
+    $('edList').innerHTML = L.length ? L.map((c, i) => `<div class="prow" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(c)}</span><button class="ib" type="button" data-edrm="${i}" aria-label="Quitar">✕</button></div>`).join('') : '<div class="empty" style="padding:20px">Aún no hay editores. Tú (administradora) siempre puedes editar.</div>';
+  };
+  openModal('editores', `<div class="shead"><div><h2 id="mTitle" style="font-size:32px">Editores</h2><div class="hint">Correos de Google que pueden agregar y cambiar canciones y cultos. Todos los demás solo pueden ver.</div></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+    <form class="form" id="edForm" style="grid-template-columns:minmax(0,1fr) auto;align-items:end" novalidate><label>Agregar correo<input name="c" type="email" inputmode="email" placeholder="nombre@gmail.com" autofocus></label><button class="btn" type="submit">Agregar</button></form>
+    <div class="pick" id="edList"></div>
+    <div class="foot"><button class="btn alt" type="button" data-close>Cancelar</button><button class="btn" type="button" id="edSave">Guardar editores</button></div>`);
+  draw();
+  $('edForm').onsubmit = e => { e.preventDefault(); const c = String(e.target.c.value || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return toast('Escribe un correo válido'); if (!L.includes(c)) L.push(c); e.target.c.value = ''; draw(); };
+  $('edList').onclick = e => { const b = e.target.closest('[data-edrm]'); if (b) { L.splice(+b.dataset.edrm, 1); draw(); } };
+  $('edSave').onclick = async () => { try { await S.remote.setEditors(L); closeModal(); toast('Editores guardados'); } catch (e) { toast('No se pudieron guardar los editores'); } };
+}
+$('edBtn').onclick = async () => { try { editorsModal(await S.remote.getEditors()); } catch (e) { toast('No se pudo leer la lista de editores'); } };
 $('authBtn').onclick = () => { if (!S.remote) return; S.user ? S.remote.signOut() : S.remote.signIn().catch(e => toast('No se pudo iniciar sesión')); };
 $('grid').addEventListener('click', e => {
   if (!e.target.closest('#seedBtn')) return;

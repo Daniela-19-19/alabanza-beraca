@@ -1,13 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cualquiera puede ver el cancionero; solo estos correos pueden editar.
+    // Cualquiera puede ver el cancionero.
+    // Editan: el administrador y los correos de la lista config/editores
+    // (esa lista se maneja desde la página, botón "Editores").
+    function correo() {
+      return request.auth.token.email.lower();
+    }
+    function verificado() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function esAdmin() {
+      return verificado() && correo() == 'ADMIN_EMAIL';
+    }
     function esEditor() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [
-          // "tucorreo@gmail.com",
-        ];
+      return esAdmin() || (verificado()
+        && exists(/databases/$(database)/documents/config/editores)
+        && correo() in get(/databases/$(database)/documents/config/editores).data.correos);
     }
     match /songs/{id} {
       allow read: if true;
@@ -16,6 +25,10 @@ service cloud.firestore {
     match /services/{id} {
       allow read: if true;
       allow write: if esEditor();
+    }
+    match /config/editores {
+      allow read: if request.auth != null;
+      allow write: if esAdmin();
     }
   }
 }
