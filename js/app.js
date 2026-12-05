@@ -147,17 +147,25 @@ function renderSongs() {
     `<div class="empty"><h3>${S.songs.length ? 'Sin resultados' : (S.loading ? 'Cargando cancionero…' : 'Aún no hay canciones')}</h3><p>${S.songs.length ? 'Prueba con otra palabra o categoría.' : (S.loading ? '' : 'Agrega la primera canción con su tono, letra y acordes.')}</p>${!S.songs.length && !S.loading && S.canWrite && S.mode === 'remote' && window.CANCIONERO ? `<p><button class="btn" type="button" id="seedBtn">Cargar el cancionero del campamento (${window.CANCIONERO.songs.length} canciones)</button></p>` : ''}</div>`;
 }
 function fmtDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); if (!y) return ''; return new Date(y, m - 1, dd).toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long'}); }
-function sortedSvcs() { return S.services.slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '').localeCompare(b.time || '') || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, 'es')); }
+function sortedSvcs() { return S.services.slice().sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '').localeCompare(b.time || '') || a.name.localeCompare(b.name, 'es')); }
+function moveSvc(id, dir) {
+  const L = sortedSvcs(), i = L.findIndex(v => v.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= L.length) return;
+  [L[i], L[j]] = [L[j], L[i]];
+  L.forEach((v, k) => { if (v.order !== k + 1) { const n = clone(v); n.order = k + 1; putSvc(n); } });
+}
 function renderSvcs() {
   const list = sortedSvcs();
   if (S.svc && !S.services.some(v => v.id === S.svc)) S.svc = null;
   if (!S.svc && list.length && innerWidth > 860) S.svc = list[0].id;
   $('svcLayout').classList.toggle('detail', !!S.svc);
   $('svcList').innerHTML = list.length ? list.map((v, i) => `
+    <div class="svcrow">
     <button class="svc" type="button" data-svc="${esc(v.id)}" aria-current="${S.svc === v.id}">
       <span class="disc">${i + 1}</span>
       <span><strong>${esc(v.name)}</strong><span>${esc([fmtDate(v.date), v.time].filter(Boolean).join(' · ') || 'Sin fecha')} · ${v.items.length} ${v.items.length === 1 ? 'canción' : 'canciones'}</span></span>
-    </button>`).join('') : `<div class="empty"><h3>Sin cultos</h3><p>Crea un culto y agrega las canciones del cancionero.</p></div>`;
+    </button>${S.canWrite && list.length > 1 ? `<span class="svcmv"><button class="ib" type="button" data-svup="${esc(v.id)}" aria-label="Subir ${esc(v.name)}" ${i ? '' : 'disabled'}>↑</button><button class="ib" type="button" data-svdown="${esc(v.id)}" aria-label="Bajar ${esc(v.name)}" ${i < list.length - 1 ? '' : 'disabled'}>↓</button></span>` : ''}
+    </div>`).join('') : `<div class="empty"><h3>Sin cultos</h3><p>Crea un culto y agrega las canciones del cancionero.</p></div>`;
   const v = S.services.find(x => x.id === S.svc), P = $('svcPanel');
   if (!v) { P.innerHTML = `<div class="empty"><h3>Elige un culto</h3><p>O crea uno nuevo para programar sus canciones.</p></div>`; return; }
   const w = S.canWrite;
@@ -321,7 +329,7 @@ function drawPicker(first) {
 
 /* editor de culto */
 function editSvc(id) {
-  const v = id ? clone(S.services.find(x => x.id === id)) : {id: uid('c'), name:'', date:'', time:'', leader:'', notes:'', order: S.services.length + 1, items: []};
+  const v = id ? clone(S.services.find(x => x.id === id)) : {id: uid('c'), name:'', date:'', time:'', leader:'', notes:'', order: Math.max(0, ...S.services.map(x => +x.order || 0)) + 1, items: []};
   openModal('svc', `<div class="shead"><h2 id="mTitle">${id ? 'Editar culto' : 'Nuevo culto'}</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
     <form class="form" id="svcForm" novalidate>
       <label class="full">Nombre<input name="name" value="${esc(v.name)}" placeholder="Ej. Culto domingo mañana" autofocus></label>
@@ -354,7 +362,10 @@ $('newSvc').onclick = () => editSvc(null);
 $('q').oninput = e => { S.q = e.target.value; renderSongs(); };
 $('chips').onclick = e => { const c = e.target.closest('[data-cat]'); if (c) { S.cat = c.dataset.cat; renderSongs(); } };
 $('grid').onclick = e => { const o = e.target.closest('[data-open]'); if (o) { const list = filtered().map(s => ({songId: s.id, key: ''})); openViewer(list, list.findIndex(x => x.songId === o.dataset.open)); } };
-$('svcList').onclick = e => { const b = e.target.closest('[data-svc]'); if (b) { S.svc = b.dataset.svc; renderSvcs(); if (innerWidth <= 860) scrollTo({top: $('v-cultos').offsetTop - 60}); } };
+$('svcList').onclick = e => {
+  const m = e.target.closest('[data-svup],[data-svdown]');
+  if (m) { moveSvc(m.dataset.svup || m.dataset.svdown, m.dataset.svup ? -1 : 1); return; }
+  const b = e.target.closest('[data-svc]'); if (b) { S.svc = b.dataset.svc; renderSvcs(); if (innerWidth <= 860) scrollTo({top: $('v-cultos').offsetTop - 60}); } };
 $('svcPanel').onclick = e => {
   const v0 = S.services.find(x => x.id === S.svc); if (!v0) return;
   const t = e.target.closest('button');
@@ -370,7 +381,7 @@ $('svcPanel').onclick = e => {
   if (d.act === 'add') return openPicker();
   if (d.act === 'copy') return copyText(svcText(v0), 'Lista copiada');
   if (d.act === 'editsvc') return editSvc(v0.id);
-  if (d.act === 'dup') { const n = clone(v0); n.id = uid('c'); n.name = v0.name + ' (copia)'; putSvc(n); S.svc = n.id; renderSvcs(); return toast('Culto duplicado'); }
+  if (d.act === 'dup') { const n = clone(v0); n.id = uid('c'); n.name = v0.name + ' (copia)'; n.order = Math.max(0, ...S.services.map(x => +x.order || 0)) + 1; putSvc(n); S.svc = n.id; renderSvcs(); return toast('Culto duplicado'); }
   if (d.act === 'delsvc') return confirmBox(`Se eliminará “${v0.name}” y su lista. Las canciones siguen en el cancionero.`, 'Eliminar culto', () => { delSvc(v0.id); toast('Culto eliminado'); });
   const v = clone(v0);
   if (d.up) { const i = +d.up; [v.items[i - 1], v.items[i]] = [v.items[i], v.items[i - 1]]; putSvc(v); }

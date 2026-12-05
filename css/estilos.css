@@ -196,3 +196,8 @@ footer .ghost{color:#f2e9e0}
 .vtabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0000001a}
 .mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 @media (max-width:600px){.vtabs button{font-size:14px}}
+.svcrow{display:flex;gap:6px;align-items:stretch}
+.svcrow .svc{flex:1}
+.svcmv{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.svcmv .ib{width:40px;height:30px;font-size:16px}
+@media (pointer:coarse){.svcmv .ib{height:36px}}
