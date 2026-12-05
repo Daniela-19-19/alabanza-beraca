@@ -200,7 +200,7 @@ function renderSvcs() {
 function render() {
   for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', t.dataset.view === S.view);
   $('v-canciones').hidden = S.view !== 'canciones'; $('v-cultos').hidden = S.view !== 'cultos';
-  for (const id of ['newSong', 'newSongTop', 'newSvc']) $(id).hidden = !S.canWrite;
+  for (const id of ['newSong', 'newSongTop', 'newSvc', 'expBtn', 'cpyBtn', 'impLbl']) $(id).hidden = !S.canWrite;
   renderSongs(); renderSvcs();
   if (modalKind === 'viewer') drawViewer();
   if (modalKind === 'picker') drawPicker();
