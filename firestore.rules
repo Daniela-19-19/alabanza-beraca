@@ -11,7 +11,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
     function esAdmin() {
-      return verificado() && correo() == 'ADMIN_EMAIL';
+      return verificado() && correo() == 'daniela.a.2006.r@gmail.com';
     }
     function esEditor() {
       return esAdmin() || (verificado()

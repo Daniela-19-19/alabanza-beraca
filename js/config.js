@@ -12,5 +12,5 @@ window.BERACA_CONFIG = {
     messagingSenderId: "478560729822",
     appId: "1:478560729822:web:a0d8ae78dfc5d7d0c3604f"
   },
-  admin: ""
+  admin: "daniela.a.2006.r@gmail.com"
 };
