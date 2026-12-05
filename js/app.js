@@ -174,7 +174,7 @@ function renderSvcs() {
       const s = songById(it.songId);
       if (!s) return `<li class="item"><span class="n">${i + 1}</span><div><span class="t">Canción eliminada</span></div><div class="ctl">${w ? `<button class="ib" type="button" data-rm="${i}" aria-label="Quitar">✕</button>` : ''}</div></li>`;
       const k = it.key || s.key;
-      return `<li class="item">
+      return `<li class="item" data-row="${i}">
         <span class="n">${i + 1}</span>
         <div><button class="t" type="button" data-play="${i}">${esc(s.title)}</button>
           <small class="c-${esc(s.category)}"><span class="dot"></span>${esc(CATS[s.category] || '')}${s.key ? ' · original ' + esc(s.key) : ''}</small></div>
@@ -273,11 +273,14 @@ function drawViewer() {
       ${S.canWrite ? `<button class="btn alt sm" type="button" data-edit="${esc(s.id)}">Editar</button>` : ''}
       ${S.canWrite ? `<button class="btn alt sm" type="button" data-addto="${esc(s.id)}">+ A un culto</button>` : ''}
     </div>
+    ${V.svc && total > 1 ? `<nav class="jump" aria-label="Canciones del culto">${V.list.map((it, j) => { const so = songById(it.songId); return so ? `<button type="button" class="jb" data-jump="${j}" aria-current="${j === V.i}"><span>${j + 1}</span>${esc(so.title)}</button>` : ''; }).join('')}</nav>` : ''}
     <div class="links" style="margin-bottom:12px">${linkBtns(s, true)}</div>
     <pre class="lyr ${V.chords ? '' : 'nochords'}" style="--fs:${V.fs}px">${s.body ? renderBody(s.body, V.n, flat) : '<span style="color:var(--mute)">Esta canción aún no tiene letra.</span>'}</pre>
     ${s.notes || (e.note) ? `<div class="notes">${esc([e.note, s.notes].filter(Boolean).join('\n'))}</div>` : ''}
     ${total > 1 ? `<div class="vnav"><button class="btn alt" type="button" data-step="-1" ${V.i ? '' : 'disabled'}>← ${V.i ? esc((songById(V.list[V.i - 1].songId) || {}).title || 'Anterior') : 'Inicio'}</button><button class="btn" type="button" data-step="1" ${V.i < total - 1 ? '' : 'disabled'}>${V.i < total - 1 ? esc((songById(V.list[V.i + 1].songId) || {}).title || 'Siguiente') : 'Fin'} →</button></div>` : ''}`;
+  centerJump();
 }
+function centerJump() { const a = document.querySelector('.jump [aria-current=true]'); if (a) { const n = a.parentElement; n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } }
 function saveViewPrefs() { try { localStorage.setItem(LS + '-view', JSON.stringify({fs: V.fs, chords: V.chords})); } catch (e) {} }
 
 /* agregar a culto desde el visor */
@@ -347,7 +350,13 @@ $('grid').onclick = e => { const o = e.target.closest('[data-open]'); if (o) { c
 $('svcList').onclick = e => { const b = e.target.closest('[data-svc]'); if (b) { S.svc = b.dataset.svc; renderSvcs(); if (innerWidth <= 860) scrollTo({top: $('v-cultos').offsetTop - 60}); } };
 $('svcPanel').onclick = e => {
   const v0 = S.services.find(x => x.id === S.svc); if (!v0) return;
-  const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  const t = e.target.closest('button');
+  if (!t) {
+    const row = e.target.closest('[data-row]');
+    if (row && !e.target.closest('select, input, label, .ctl')) { const L = v0.items.filter(it => songById(it.songId)); openViewer(L, L.indexOf(v0.items[+row.dataset.row]), v0.id); }
+    return;
+  }
+  const d = t.dataset;
   if (d.play) return openViewer(v0.items.filter(it => songById(it.songId)), v0.items.filter(it => songById(it.songId)).indexOf(v0.items[+d.play]), v0.id);
   if (d.act === 'present') return openViewer(v0.items.filter(it => songById(it.songId)), 0, v0.id);
   if (d.act === 'back') { S.svc = null; return renderSvcs(); }
@@ -373,6 +382,7 @@ $('modal').onclick = e => {
     if (d.tp !== undefined) { V.n = d.tp === '0' ? 0 : ((V.n + +d.tp + 18) % 12) - 6; if (V.n === -6 && +d.tp > 0) V.n = 6; drawViewer(); }
     else if (d.fs) { V.fs = Math.max(13, Math.min(34, V.fs + 2 * d.fs)); saveViewPrefs(); drawViewer(); }
     else if (d.chords !== undefined) { V.chords = !V.chords; saveViewPrefs(); drawViewer(); }
+    else if (d.jump !== undefined) { V.i = +d.jump; setStart(); drawViewer(); $('modal').scrollTo({top: 0}); }
     else if (d.step) { V.i = Math.max(0, Math.min(V.list.length - 1, V.i + +d.step)); setStart(); drawViewer(); $('modal').scrollTo({top: 0}); }
     else if (d.edit) editSong(d.edit);
     else if (d.addto) addToSvc(d.addto);
