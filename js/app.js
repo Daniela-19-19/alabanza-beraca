@@ -271,7 +271,7 @@ function drawViewer() {
   sh.innerHTML = `
     <div class="shead"><div>
       ${V.svc ? `<div class="hint" style="margin-bottom:4px">${esc((S.services.find(x => x.id === V.svc) || {}).name || '')} · ${V.i + 1} de ${total}</div>` : ''}
-      <h2 id="mTitle">${esc(s.title)}</h2>
+      <div class="vt"><h2 id="mTitle">${esc(s.title)}</h2>${key ? `<span class="vkey" title="Tono"><small>Tono</small>${esc(key)}</span>` : ''}</div>
       <div class="meta c-${esc(s.category)}" style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;margin-top:6px;flex-wrap:wrap"><span class="dot"></span>${esc(CATS[s.category] || '')}${s.artist ? ' · ' + esc(s.artist) : ''}${s.bpm ? ' · ' + esc(s.bpm) + ' bpm' : ''}</div>
     </div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
     <div class="vtop">

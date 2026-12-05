@@ -201,3 +201,6 @@ footer .ghost{color:#f2e9e0}
 .svcmv{display:flex;flex-direction:column;gap:4px;justify-content:center}
 .svcmv .ib{width:40px;height:30px;font-size:16px}
 @media (pointer:coarse){.svcmv .ib{height:36px}}
+.vt{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.vkey{display:inline-flex;align-items:baseline;gap:6px;font-family:var(--mono);font-weight:700;font-size:18px;background:var(--wine);color:#fff;border-radius:10px;padding:5px 12px;white-space:nowrap}
+.vkey small{font-family:var(--lyr);font-weight:600;font-size:12px;opacity:.85}
