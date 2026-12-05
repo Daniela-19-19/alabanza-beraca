@@ -40,6 +40,7 @@ function semis(from, to) {
   if (!a || !b) return 0; let d = (noteIdx(b[1]) - noteIdx(a[1]) + 12) % 12; if (d > 6) d -= 12; return d;
 }
 function isChordLine(l) { const t = l.trim().split(/\s+/).filter(Boolean); if (!t.length) return false; let c = 0; for (const x of t) { if (CHORD.test(x)) c++; else if (!FILL.test(x)) return false; } return c > 0; }
+function hasChords(b) { return String(b || '').split('\n').some(l => isChordLine(l) || /\[[A-G][#b]?[^\]]*\]/.test(l)); }
 function overWord(ch, text, roomy) {
   const t = (text || '').trim() ? text : '\u00a0', extra = ch.length * 0.62 + 0.35 - t.length * 0.52, w = roomy !== false && extra > 0 ? ` style="padding-right:${extra.toFixed(2)}em"` : '';
   return `<span class="ic"${w}><b>${esc(ch)}</b>${esc(t)}</span>`;
@@ -246,8 +247,8 @@ function editSong(id) {
 }
 
 /* visor */
-let V = {list: [], i: 0, n: 0, fs: 18, chords: true, svc: null};
-try { const p = JSON.parse(localStorage.getItem(LS + '-view') || '{}'); if (p.fs) V.fs = p.fs; if (p.chords === false) V.chords = false; } catch (e) {}
+let V = {list: [], i: 0, n: 0, fs: 18, chords: false, svc: null};
+try { const p = JSON.parse(localStorage.getItem(LS + '-view') || '{}'); if (p.fs) V.fs = p.fs; if (p.chords === true) V.chords = true; } catch (e) {}
 function openViewer(list, i, svcId) { V.list = list; V.i = i; V.svc = svcId || null; setStart(); openModal('viewer', '', true); drawViewer(); }
 function setStart() {
   const e = V.list[V.i], s = e && songById(e.songId);
@@ -266,15 +267,21 @@ function drawViewer() {
       <div class="meta c-${esc(s.category)}" style="display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;margin-top:6px;flex-wrap:wrap"><span class="dot"></span>${esc(CATS[s.category] || '')}${s.artist ? ' · ' + esc(s.artist) : ''}${s.bpm ? ' · ' + esc(s.bpm) + ' bpm' : ''}</div>
     </div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
     <div class="vtop">
-      <span class="tp" aria-label="Transponer"><button type="button" data-tp="-1" aria-label="Bajar medio tono">−</button><output aria-live="polite">${esc(key || '—')}</output><button type="button" data-tp="1" aria-label="Subir medio tono">+</button></span>
-      ${V.n ? `<button class="btn alt sm" type="button" data-tp="0">Tono original ${esc(s.key)}</button>` : ''}
       <span class="tp" aria-label="Tamaño de letra"><button type="button" data-fs="-1" aria-label="Letra más pequeña">A−</button><button type="button" data-fs="1" aria-label="Letra más grande">A+</button></span>
-      <button class="btn alt sm" type="button" data-chords aria-pressed="${V.chords}">${V.chords ? 'Ocultar acordes' : 'Mostrar acordes'}</button>
       ${S.canWrite ? `<button class="btn alt sm" type="button" data-edit="${esc(s.id)}">Editar</button>` : ''}
       ${S.canWrite ? `<button class="btn alt sm" type="button" data-addto="${esc(s.id)}">+ A un culto</button>` : ''}
     </div>
     ${V.svc && total > 1 ? `<nav class="jump" aria-label="Canciones del culto">${V.list.map((it, j) => { const so = songById(it.songId); return so ? `<button type="button" class="jb" data-jump="${j}" aria-current="${j === V.i}"><span>${j + 1}</span>${esc(so.title)}</button>` : ''; }).join('')}</nav>` : ''}
     <div class="links" style="margin-bottom:12px">${linkBtns(s, true)}</div>
+    <div class="vtabs" role="tablist" aria-label="Vista de la canción">
+      <button type="button" role="tab" data-mode="letra" aria-selected="${!V.chords}">Letra</button>
+      <button type="button" role="tab" data-mode="musicos" aria-selected="${V.chords}">Músicos<span class="lg"> · letra y acordes</span></button>
+    </div>
+    ${V.chords ? `<div class="mbar">
+      <span class="tp" aria-label="Transponer"><button type="button" data-tp="-1" aria-label="Bajar medio tono">−</button><output aria-live="polite">${esc(key || '—')}</output><button type="button" data-tp="1" aria-label="Subir medio tono">+</button></span>
+      ${V.n ? `<button class="btn alt sm" type="button" data-tp="0">Tono original ${esc(s.key)}</button>` : ''}
+      ${hasChords(s.body) ? '' : '<span class="hint">Esta canción aún no tiene acordes. Agrégalos con “Editar”.</span>'}
+    </div>` : ''}
     <pre class="lyr ${V.chords ? '' : 'nochords'}" style="--fs:${V.fs}px">${s.body ? renderBody(s.body, V.n, flat) : '<span style="color:var(--mute)">Esta canción aún no tiene letra.</span>'}</pre>
     ${s.notes || (e.note) ? `<div class="notes">${esc([e.note, s.notes].filter(Boolean).join('\n'))}</div>` : ''}
     ${total > 1 ? `<div class="vnav"><button class="btn alt" type="button" data-step="-1" ${V.i ? '' : 'disabled'}>← ${V.i ? esc((songById(V.list[V.i - 1].songId) || {}).title || 'Anterior') : 'Inicio'}</button><button class="btn" type="button" data-step="1" ${V.i < total - 1 ? '' : 'disabled'}>${V.i < total - 1 ? esc((songById(V.list[V.i + 1].songId) || {}).title || 'Siguiente') : 'Fin'} →</button></div>` : ''}`;
@@ -381,7 +388,7 @@ $('modal').onclick = e => {
   if (modalKind === 'viewer') {
     if (d.tp !== undefined) { V.n = d.tp === '0' ? 0 : ((V.n + +d.tp + 18) % 12) - 6; if (V.n === -6 && +d.tp > 0) V.n = 6; drawViewer(); }
     else if (d.fs) { V.fs = Math.max(13, Math.min(34, V.fs + 2 * d.fs)); saveViewPrefs(); drawViewer(); }
-    else if (d.chords !== undefined) { V.chords = !V.chords; saveViewPrefs(); drawViewer(); }
+    else if (d.mode) { V.chords = d.mode === 'musicos'; saveViewPrefs(); drawViewer(); }
     else if (d.jump !== undefined) { V.i = +d.jump; setStart(); drawViewer(); $('modal').scrollTo({top: 0}); }
     else if (d.step) { V.i = Math.max(0, Math.min(V.list.length - 1, V.i + +d.step)); setStart(); drawViewer(); $('modal').scrollTo({top: 0}); }
     else if (d.edit) editSong(d.edit);
