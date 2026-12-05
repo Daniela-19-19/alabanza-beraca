@@ -40,28 +40,47 @@ function semis(from, to) {
   if (!a || !b) return 0; let d = (noteIdx(b[1]) - noteIdx(a[1]) + 12) % 12; if (d > 6) d -= 12; return d;
 }
 function isChordLine(l) { const t = l.trim().split(/\s+/).filter(Boolean); if (!t.length) return false; let c = 0; for (const x of t) { if (CHORD.test(x)) c++; else if (!FILL.test(x)) return false; } return c > 0; }
+function overWord(ch, text) {
+  return `<span class="ic" style="min-width:${(ch.length * 0.62 + 0.45).toFixed(2)}em"><b>${esc(ch)}</b>${esc(text || ' ')}</span>`;
+}
+function mergeChords(cl, lyr, n, flat) {
+  const toks = []; cl.replace(/\S+/g, (t, c) => { toks.push({t: CHORD.test(t) ? trChord(t, n, flat) : t, c}); return t; });
+  let h = '', pos = 0;
+  toks.forEach((k, j) => {
+    const c = Math.max(k.c, pos), next = j + 1 < toks.length ? toks[j + 1].c : Infinity;
+    if (c > pos) h += esc(lyr.slice(pos, c));
+    let end = c; while (end < lyr.length && end < next && !/\s/.test(lyr[end])) end++;
+    if (end === c && c < lyr.length && c < next) end = c + 1;
+    h += overWord(k.t, lyr.slice(c, end)); pos = Math.max(end, c);
+  });
+  return h + esc(lyr.slice(pos));
+}
 function renderBody(body, n, flat) {
-  return String(body || '').split('\n').map(line => {
+  const lines = String(body || '').split('\n'), out = [];
+  const isLyric = l => l !== undefined && l.trim() && !isChordLine(l) && !SEC.test(l) && !/\[[A-G][^\]]*\]/.test(l);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const lm = line.match(/^(\s*\[?(?:intro|interludio|instrumental|final|outro|puente|coro|verso|tag|vamp)[^:\]]*\]?:\s*)(\S.*)$/i);
-    if (lm && isChordLine(lm[2])) return `<span class="sec">${esc(lm[1].trim().replace(/^\[|\]?:$/g, ''))}</span> <span class="chl"><span class="ch">${esc(lm[2].replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t))}</span></span>`;
-    if (SEC.test(line) && !isChordLine(line)) return `<span class="sec">${esc(line.trim().replace(/^\[|\]$|:$/g, ''))}</span>`;
+    if (lm && isChordLine(lm[2])) { out.push(`<span class="sec">${esc(lm[1].trim().replace(/^\[|\]?:$/g, ''))}</span> <span class="chl"><span class="ch">${esc(lm[2].replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t))}</span></span>`); continue; }
+    if (SEC.test(line) && !isChordLine(line)) { out.push(`<span class="sec">${esc(line.trim().replace(/^\[|\]$|:$/g, ''))}</span>`); continue; }
     if (isChordLine(line)) {
-      const out = line.replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t);
-      return `<span class="chl"><span class="ch">${esc(out)}</span></span>`;
+      if (isLyric(lines[i + 1])) { out.push(mergeChords(line, lines[i + 1], n, flat)); i++; continue; }
+      out.push(`<span class="chl"><span class="ch">${esc(line.replace(/\S+/g, t => CHORD.test(t) ? trChord(t, n, flat) : t))}</span></span>`); continue;
     }
     if (/\[[A-G][^\]]*\]/.test(line)) {
       const parts = line.split(/(\[[^\]]+\])/); let h = '', pend = null;
       for (const p of parts) {
         const m = p.match(/^\[([^\]]+)\]$/);
-        if (m && CHORD.test(m[1])) { if (pend !== null) h += `<span class="ic"><b>${esc(pend)}</b>&nbsp;</span>`; pend = trChord(m[1], n, flat); continue; }
-        if (pend !== null) { const w = p.match(/^(\S*)([\s\S]*)$/); h += `<span class="ic"><b>${esc(pend)}</b>${esc(w[1] || ' ')}</span>${esc(w[2])}`; pend = null; }
+        if (m && CHORD.test(m[1])) { if (pend !== null) h += overWord(pend, ''); pend = trChord(m[1], n, flat); continue; }
+        if (pend !== null) { const w = p.match(/^(\S*)([\s\S]*)$/); h += overWord(pend, w[1]) + esc(w[2]); pend = null; }
         else h += esc(p);
       }
-      if (pend !== null) h += `<span class="ic"><b>${esc(pend)}</b>&nbsp;</span>`;
-      return h;
+      if (pend !== null) h += overWord(pend, '');
+      out.push(h); continue;
     }
-    return esc(line);
-  }).join('\n');
+    out.push(esc(line));
+  }
+  return out.join('\n');
 }
 
 /* ---------- almacenamiento ---------- */
