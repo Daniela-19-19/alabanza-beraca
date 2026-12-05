@@ -215,7 +215,9 @@ function openModal(kind, html, wide) {
   $('modal').classList.add('on'); document.body.style.overflow = 'hidden';
   const f = sh.querySelector('[autofocus]') || sh.querySelector('.x'); f && f.focus();
 }
-function closeModal() { $('modal').classList.remove('on'); modalKind = null; document.body.style.overflow = ''; $('sheet').innerHTML = ''; lastFocus && lastFocus.focus && lastFocus.focus(); }
+let backToViewer = false;
+function reopenViewer() { backToViewer = false; openModal('viewer', '', true); drawViewer(); }
+function closeModal() { if (backToViewer && modalKind === 'edit') return reopenViewer(); backToViewer = false; $('modal').classList.remove('on'); modalKind = null; document.body.style.overflow = ''; $('sheet').innerHTML = ''; lastFocus && lastFocus.focus && lastFocus.focus(); }
 function confirmBox(msg, okText, fn) {
   openModal('confirm', `<div class="shead"><h2 id="mTitle" style="font-size:30px">¿Seguro?</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
     <p>${esc(msg)}</p><div class="foot"><button class="btn alt" type="button" data-close>Cancelar</button><button class="btn" type="button" id="okBtn" autofocus>${esc(okText)}</button></div>`);
@@ -224,6 +226,7 @@ function confirmBox(msg, okText, fn) {
 
 /* editor de canción */
 function editSong(id) {
+  const fromViewer = modalKind === 'viewer'; backToViewer = fromViewer;
   const s = id ? clone(songById(id)) : {id: uid('s'), title:'', artist:'', category: S.cat !== 'todas' ? S.cat : 'adoracion', key:'', bpm:'', youtube:'', spotify:'', body:'', notes:''};
   openModal('edit', `
     <div class="shead"><h2 id="mTitle">${id ? 'Editar canción' : 'Nueva canción'}</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
@@ -249,7 +252,12 @@ function editSong(id) {
     s.body = String(f.get('body') || '').replace(/\s+$/, '');
     if (!s.title) { toast('Escribe el título de la canción'); e.target.title.focus(); return; }
     for (const k of ['youtube', 'spotify']) if (s[k] && !safe(s[k])) { toast('El link debe empezar por https://'); e.target[k].focus(); return; }
-    putSong(s); closeModal(); toast('Canción guardada');
+    putSong(s); toast('Canción guardada');
+    if (fromViewer && V.list.some(x => x.songId === s.id)) return reopenViewer();
+    backToViewer = false;
+    const list = filtered().map(x => ({songId: x.id, key: ''}));
+    let i = list.findIndex(x => x.songId === s.id); if (i < 0) { list.unshift({songId: s.id, key: ''}); i = 0; }
+    openViewer(list, i);
   };
   if (id) $('delSong').onclick = () => confirmBox(`Se eliminará “${s.title}” del cancionero.`, 'Eliminar', () => { delSong(id); toast('Canción eliminada'); });
 }
