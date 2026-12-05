@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Cancionero y programación de cultos del equipo de alabanza - Campamento Beraca 2026">
+<meta name="theme-color" content="#7a1c24">
+<title>Alabanza Beraca 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Alabanza<br>Beraca 2026</h1>
+      <p>Cancionero del campamento: letras, tonos y acordes, y la lista de cada culto lista para el ministerio.</p>
+      <span class="status" id="status"><i></i><span>Guardado en este dispositivo</span></span>
+      <div class="who" id="who" hidden></div>
+    </div>
+    <svg class="vinyl" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="vg" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#121212"/><stop offset="1" stop-color="#050505"/></radialGradient></defs>
+      <circle cx="100" cy="100" r="98" fill="url(#vg)"/>
+      <g fill="none" stroke="#ffffff14">
+        <circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="72"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="56"/><circle cx="100" cy="100" r="48"/>
+      </g>
+      <path d="M40 46 A80 80 0 0 1 120 22" stroke="#ffffff38" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="34" fill="#f3ece2"/>
+      <circle cx="100" cy="100" r="30" fill="#7a1c24"/>
+      <text x="100" y="97" text-anchor="middle" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="900" font-size="13" fill="#f3ece2">BERACA</text>
+      <text x="100" y="111" text-anchor="middle" font-family="Big Shoulders Display,Impact,sans-serif" font-weight="800" font-size="10" fill="#e0b45a">2026</text>
+      <circle cx="100" cy="100" r="3" fill="#0f0a0b"/>
+    </svg>
+  </div>
+  <svg class="keys" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="1200" height="34" fill="#f3ece2"/>
+    <g id="bk" fill="#0f0a0b"></g>
+  </svg>
+</header>
+
+<nav class="nav" aria-label="Secciones">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" id="tab-canciones" aria-selected="true" data-view="canciones">Canciones</button>
+    <button class="tab" role="tab" id="tab-cultos" aria-selected="false" data-view="cultos">Cultos<span class="lg"> y programación</span></button>
+    <span class="sp"></span>
+    <button class="ghost" id="newSongTop" type="button">+ Nueva canción</button>
+    <button class="ghost auth" id="authBtn" type="button" hidden>Entrar para editar</button>
+  </div>
+</nav>
+
+<main>
+  <section id="v-canciones" class="wrap">
+    <div class="bar">
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Buscar</span><input id="q" type="search" placeholder="Buscar por título, letra o tono" autocomplete="off"></label>
+      <button class="btn" id="newSong" type="button">+ Agregar canción</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="v-cultos" class="wrap" hidden>
+    <div class="bar">
+      <h2 style="font-size:clamp(30px,4vw,44px);flex:1">Cultos</h2>
+      <button class="btn" id="newSvc" type="button">+ Nuevo culto</button>
+    </div>
+    <div class="svc-layout" id="svcLayout">
+      <div class="svc-list" id="svcList"></div>
+      <div class="panel" id="svcPanel"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Alabanza Beraca 2026 · Campamento</span>
+    <span class="sp"></span>
+    <button class="ghost" id="expBtn" type="button">Descargar respaldo</button>
+    <button class="ghost" id="cpyBtn" type="button">Copiar respaldo</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Importar respaldo<input id="impFile" type="file" accept=".json,application/json" class="sr"></label>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/cancionero.js"></script>
+<script src="js/app.js"></script>
+<script type="module" src="js/firebase.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cualquiera puede ver el cancionero; solo estos correos pueden editar.
+    function esEditor() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          // "tucorreo@gmail.com",
+        ];
+    }
+    match /songs/{id} {
+      allow read: if true;
+      allow write: if esEditor();
+    }
+    match /services/{id} {
+      allow read: if true;
+      allow write: if esEditor();
+    }
+  }
+}
