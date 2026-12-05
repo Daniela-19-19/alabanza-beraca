@@ -1,4 +1,4 @@
-# Alabanza Beraca 2026
+# Cancionero Zona 66
 
 Cancionero y programación de cultos del equipo de alabanza para el Campamento Beraca 2026.
 
