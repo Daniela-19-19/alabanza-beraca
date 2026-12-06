@@ -49,6 +49,10 @@ function mergeChords(cl, lyr, n, flat) {
   const toks = []; cl.replace(/\S+/g, (t, c) => { toks.push({t: CHORD.test(t) ? trChord(t, n, flat) : t, c}); return t; });
   let h = '', pos = 0;
   toks.forEach((k, j) => {
+    if (k.c >= lyr.length || pos >= lyr.length) {
+      if (pos < lyr.length) { h += esc(lyr.slice(pos)); pos = lyr.length; }
+      h += ' ' + `<span class="ic tail"><b>${esc(k.t)}</b>${'\u00a0'.repeat(k.t.length + 1)}</span>`; return;
+    }
     const c = Math.max(k.c, pos), next = j + 1 < toks.length ? toks[j + 1].c : Infinity;
     if (c > pos) h += esc(lyr.slice(pos, c));
     let end = c; while (end < lyr.length && end < next && !/\s/.test(lyr[end])) end++;
@@ -302,7 +306,21 @@ function drawViewer() {
     ${s.notes || (e.note) ? `<div class="notes">${esc([e.note, s.notes].filter(Boolean).join('\n'))}</div>` : ''}
     ${total > 1 ? `<div class="vnav"><button class="btn alt" type="button" data-step="-1" ${V.i ? '' : 'disabled'}>← ${V.i ? esc((songById(V.list[V.i - 1].songId) || {}).title || 'Anterior') : 'Inicio'}</button><button class="btn" type="button" data-step="1" ${V.i < total - 1 ? '' : 'disabled'}>${V.i < total - 1 ? esc((songById(V.list[V.i + 1].songId) || {}).title || 'Siguiente') : 'Fin'} →</button></div>` : ''}`;
   centerJump();
+  fitChords();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitChords);
 }
+function fitChords() {
+  const pre = document.querySelector('#sheet pre.lyr'); if (!pre || pre.classList.contains('nochords')) return;
+  const cs = getComputedStyle(pre), box = pre.getBoundingClientRect();
+  const minX = box.left + parseFloat(cs.paddingLeft) - 2, maxX = box.right - parseFloat(cs.paddingRight) + 2;
+  for (const b of pre.querySelectorAll('.ic b')) {
+    b.style.left = '0px';
+    const r = b.getBoundingClientRect();
+    if (r.right > maxX) b.style.left = Math.max(minX - r.left, maxX - r.right) + 'px';
+    else if (r.left < minX) b.style.left = (minX - r.left) + 'px';
+  }
+}
+let fitT; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (modalKind === 'viewer') fitChords(); }, 120); });
 function centerJump() { const a = document.querySelector('.jump [aria-current=true]'); if (a) { const n = a.parentElement; n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } }
 function saveViewPrefs() { try { localStorage.setItem(LS + '-view', JSON.stringify({fs: V.fs, chords: V.chords})); } catch (e) {} }
 

@@ -126,8 +126,8 @@ h1,h2,h3{font-family:var(--disp);line-height:1.05;margin:0;text-wrap:balance;let
 .tp{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:12px;padding:4px}
 .tp button{border:0;background:var(--card);border-radius:9px;width:40px;height:40px;font-weight:800;font-size:17px}
 .tp output{font-family:var(--mono);font-weight:700;min-width:64px;text-align:center;font-size:16px}
-.lyr{font-family:var(--lyr);font-weight:400;font-size:var(--fs,18px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
-.lyr .ch{font-family:var(--mono);font-size:.85em;color:var(--gold);font-weight:700;white-space:pre}
+.lyr{position:relative;max-width:100%;font-family:var(--lyr);font-weight:400;font-size:var(--fs,18px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.lyr .ch{font-family:var(--mono);font-size:.85em;color:var(--gold);font-weight:700;white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
 .lyr .sec{display:inline-block;font-family:Manrope,sans-serif;font-weight:800;font-size:.8em;text-transform:uppercase;letter-spacing:.06em;background:var(--wine);color:#fff;border-radius:6px;padding:1px 8px;margin-top:4px}
 .lyr .cline{line-height:2.9}.lyr .ic{position:relative}
 .lyr .ic b{position:absolute;left:0;bottom:1.35em;font-family:var(--mono);color:var(--gold);font-size:.8em;line-height:1;white-space:nowrap}
@@ -204,3 +204,4 @@ footer .ghost{color:#f2e9e0}
 .vt{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
 .vkey{display:inline-flex;align-items:baseline;gap:6px;font-family:var(--mono);font-weight:700;font-size:18px;background:var(--wine);color:#fff;border-radius:10px;padding:5px 12px;white-space:nowrap}
 .vkey small{font-family:var(--lyr);font-weight:600;font-size:12px;opacity:.85}
+.lyr .ic.tail{font-family:var(--mono);font-size:.8em}
